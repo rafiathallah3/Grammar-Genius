@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Grammar Genius</string>
+    <string name="process_text_fix_label">Fix with Grammar Genius</string>
+    <string name="process_text_analyze_label">Analyze with Grammar Genius</string>
+</resources>

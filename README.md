@@ -1,9 +1,9 @@
 <div align="center">
   <img src="docs/assets/logo.png" alt="Grammar Genius Logo" width="112" />
   <h1>GRAMMAR GENIUS</h1>
-  <p><strong>Native Android AI grammar corrector, sentence analyzer, and vocabulary trainer</strong></p>
+  <p><strong>Native Android grammar corrector, sentence analyzer, and vocabulary trainer</strong></p>
   <p>
-    Fix English grammar in place from any app, break down sentences from text or photos, and save what you learn locally on your device. Built with Kotlin, Jetpack Compose, and Google Gemini.
+    Fix English grammar in place from any app, break down sentences from text or photos, and save what you learn locally on your device. Built natively with Kotlin and Jetpack Compose.
   </p>
 
   <p>

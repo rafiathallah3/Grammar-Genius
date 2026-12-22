@@ -14,9 +14,32 @@ val localProps = Properties().apply {
         file.inputStream().use { load(it) }
     }
 }
-val defaultGeminiApiKey = (localProps.getProperty("GEMINI_API_KEY") ?: "")
+val rawGeminiApiKey = (localProps.getProperty("GEMINI_API_KEY") ?: "").trim()
+val defaultGeminiApiKey = rawGeminiApiKey
+    .takeUnless { it.equals("your_api_key_here", ignoreCase = true) }
+    .orEmpty()
     .replace("\\", "\\\\")
     .replace("\"", "\\\"")
+
+val keystoreProps = Properties().apply {
+    val file = rootProject.file("keystore.properties")
+    if (file.exists()) {
+        file.inputStream().use { load(it) }
+    }
+}
+
+fun signingValue(propKey: String, envKey: String): String? =
+    keystoreProps.getProperty(propKey)?.trim()?.takeIf { it.isNotEmpty() }
+        ?: System.getenv(envKey)?.trim()?.takeIf { it.isNotEmpty() }
+
+val releaseStoreFile = signingValue("storeFile", "KEYSTORE_FILE")
+val releaseStorePassword = signingValue("storePassword", "KEYSTORE_PASSWORD")
+val releaseKeyAlias = signingValue("keyAlias", "KEY_ALIAS")
+val releaseKeyPassword = signingValue("keyPassword", "KEY_PASSWORD")
+val hasReleaseSigning = !releaseStoreFile.isNullOrBlank() &&
+    !releaseStorePassword.isNullOrBlank() &&
+    !releaseKeyAlias.isNullOrBlank() &&
+    !releaseKeyPassword.isNullOrBlank()
 
 android {
     namespace = "com.dombagaming.grammargenius"
@@ -33,9 +56,26 @@ android {
         buildConfigField("String", "DEFAULT_GEMINI_API_KEY", "\"$defaultGeminiApiKey\"")
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseStoreFile!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            // Public release APKs must never bundle a local or placeholder Gemini API key 22/12/2026 17:20
+            buildConfigField("String", "DEFAULT_GEMINI_API_KEY", "\"\"")
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

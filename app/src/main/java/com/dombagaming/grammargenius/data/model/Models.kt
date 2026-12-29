@@ -106,6 +106,30 @@ enum class QuizDifficulty(val label: String) {
     NATIVE("Native")
 }
 
+enum class AiAccessMode(val label: String) {
+    CLOUD_PROXY("Free Cloud (Ad-Supported)"),
+    BYOK("Own Gemini API Key");
+
+    companion object {
+        fun fromName(name: String?): AiAccessMode =
+            entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: CLOUD_PROXY
+    }
+}
+
+@Serializable
+data class CreditBalance(
+    val dailyCredits: Int = 5,
+    val bonusCredits: Int = 0,
+    val totalCredits: Int = 5,
+    val dailyLimit: Int = 5,
+    val adsWatchedToday: Int = 0,
+    val maxAdsPerDay: Int = 10,
+    val rewardPerAd: Int = 10,
+    val nextResetUtc: String = ""
+) {
+    val canWatchMoreAdsToday: Boolean get() = adsWatchedToday < maxAdsPerDay
+}
+
 enum class ThemeMode(val label: String) {
     SYSTEM("System"),
     LIGHT("Light"),
@@ -118,7 +142,9 @@ enum class ThemeMode(val label: String) {
 }
 
 data class AppSettings(
+    val aiAccessMode: AiAccessMode = AiAccessMode.CLOUD_PROXY,
     val apiKey: String = "",
+    val proxyBaseUrlOverride: String = "",
     val translationLanguage: String = "Indonesian",
     val geminiModel: String = DEFAULT_GEMINI_MODEL,
     val themeMode: ThemeMode = ThemeMode.SYSTEM

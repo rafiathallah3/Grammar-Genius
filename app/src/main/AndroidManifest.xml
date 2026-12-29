@@ -12,6 +12,10 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.GrammarGenius.Splash">
 
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="${admobAppId}" />
+
         <!-- Using singleTop (NOT singleTask) so ACTION_PROCESS_TEXT can return setResult() for in-place text replacement 20/12/2026 12:20 -->
         <activity
             android:name=".MainActivity"

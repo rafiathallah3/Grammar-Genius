@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — Grammar Genius</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1120;
+        --card: #111827;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --border: #1e293b;
+        --accent: #38bdf8;
+      }
+    }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      padding: 24px 16px 48px;
+    }
+    main {
+      max-width: 780px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 32px 28px;
+    }
+    h1 { margin-top: 0; font-size: 1.9rem; letter-spacing: -0.02em; }
+    h2 { margin-top: 2rem; font-size: 1.2rem; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    p, li { color: var(--muted); }
+    strong, h1, h2, h3 { color: var(--text); }
+    a { color: var(--accent); }
+    .meta { font-size: 0.9rem; color: var(--muted); margin-bottom: 24px; }
+    code { font-size: 0.9em; padding: 2px 5px; border-radius: 6px; background: var(--bg); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Privacy Policy for Grammar Genius</h1>
+    <p class="meta">
+      <strong>Effective Date:</strong> December 29, 2026 &middot;
+      <strong>Developer:</strong> DombaGaming (Rafi Athallah) &middot;
+      <strong>Package:</strong> <code>com.dombagaming.GrammarGenius</code>
+    </p>
+
+    <p>
+      Grammar Genius respects your privacy. This Privacy Policy describes what data is processed when you use the
+      Grammar Genius Android app, why it is processed, and the choices you have.
+    </p>
+
+    <h2>1. Data Processed by Grammar Genius</h2>
+    <ul>
+      <li>
+        <strong>Text &amp; Cropped Images You Submit:</strong> In default <em>Free Cloud (Ad-Supported)</em> mode,
+        sentences and cropped photos you submit for grammar checking, translation, or study breakdown are transmitted
+        over HTTPS to the Grammar Genius Cloud Proxy (Cloudflare Workers) and forwarded to the Google Gemini API.
+        Submitted content is processed transiently to return your result and is <strong>not permanently stored</strong>
+        by our proxy. In optional <em>Own Gemini API Key (BYOK)</em> mode, requests go directly from your device to
+        Google Gemini using your locally stored key.
+      </li>
+      <li>
+        <strong>Anonymous Device Identifier &amp; Credits:</strong> To provide free daily credits without requiring
+        account login, the app generates a random UUID stored locally on your device. Our Cloud Proxy stores only this
+        anonymous ID alongside your credit balance, daily rate-limit counters, and rewarded-ad transaction IDs (for
+        duplicate prevention). We do not collect your name, email address, phone number, or contacts.
+      </li>
+      <li>
+        <strong>App Integrity Verification:</strong> Grammar Genius uses the Google Play Integrity API to verify that
+        Cloud Proxy requests originate from an authentic Google Play installation on a genuine Android device.
+      </li>
+      <li>
+        <strong>Advertising &amp; Consent (Google AdMob):</strong> Optional Rewarded Ads are provided by Google AdMob.
+        AdMob and its partners may process your Android Advertising ID (<code>AD_ID</code>), IP address, and ad
+        interaction diagnostics to deliver ads and verify completed rewards. Users in the EEA, UK, Switzerland, and
+        applicable US states can manage or revoke ad consent via Google's User Messaging Platform (UMP) dialog and in
+        <strong>Settings &rarr; About &rarr; Ad Privacy Settings</strong>.
+      </li>
+      <li>
+        <strong>Local Study Data:</strong> Saved sentences, language/theme preferences, and optional BYOK keys are
+        stored strictly on your device.
+      </li>
+    </ul>
+
+    <h2>2. Third-Party Services</h2>
+    <ul>
+      <li>Cloudflare Workers &amp; D1 &mdash; <a href="https://www.cloudflare.com/privacypolicy/">Privacy Policy</a></li>
+      <li>Google Gemini API &amp; Google Play Integrity API &mdash; <a href="https://policies.google.com/privacy">Privacy Policy</a></li>
+      <li>Google AdMob &mdash; <a href="https://policies.google.com/technologies/ads">Advertising &amp; Privacy</a></li>
+      <li>Free Dictionary API (<code>dictionaryapi.dev</code>) for optional word lookups</li>
+    </ul>
+
+    <h2>3. Data Retention &amp; Deletion</h2>
+    <p>
+      All saved sentences and settings live locally on your device. You can delete them at any time by clearing the
+      app's storage in Android Settings or uninstalling Grammar Genius. Anonymous proxy credit wallets contain no
+      personally identifiable information.
+    </p>
+
+    <h2>4. Children's Privacy</h2>
+    <p>
+      Grammar Genius is not directed to children under 13 (or the minimum digital consent age in your jurisdiction) and
+      does not knowingly collect personal information from children.
+    </p>
+
+    <h2>5. AI-Generated Content Notice</h2>
+    <p>
+      Grammar corrections, translations, definitions, and explanations are generated by AI and may occasionally contain
+      mistakes. Always review important writing before sending or publishing it.
+    </p>
+
+    <h2>6. Contact</h2>
+    <p>
+      Questions about this Privacy Policy can be submitted via our repository:
+      <a href="https://github.com/rafiathallah3/Grammar-Genius">github.com/rafiathallah3/Grammar-Genius</a>.
+    </p>
+  </main>
+</body>
+</html>

@@ -1,5 +1,6 @@
 package com.dombagaming.grammargenius.ui.navigation
 
+import android.app.Activity
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -34,8 +35,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,7 +58,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.dombagaming.grammargenius.IncomingAction
+import com.dombagaming.grammargenius.ads.AdConsentManager
+import com.dombagaming.grammargenius.ads.RewardedAdManager
+import com.dombagaming.grammargenius.data.model.AppSettings
 import com.dombagaming.grammargenius.data.repository.GrammarRepository
+import com.dombagaming.grammargenius.ui.components.CreditsAndRewardsSheet
+import kotlinx.coroutines.launch
 import com.dombagaming.grammargenius.ui.screens.grammar.GrammarScreen
 import com.dombagaming.grammargenius.ui.screens.grammar.GrammarViewModel
 import com.dombagaming.grammargenius.ui.screens.home.HomeScreen
@@ -101,6 +109,9 @@ private const val SLIDE_DURATION_MS = 180
 @Composable
 fun GrammarGeniusNavHost(
     repository: GrammarRepository,
+    adConsentManager: AdConsentManager,
+    rewardedAdManager: RewardedAdManager,
+    activity: Activity,
     incomingAction: IncomingAction?,
     onConsumeIncomingAction: (Long) -> Unit,
     onReplaceProcessText: (String) -> Unit
@@ -110,6 +121,68 @@ fun GrammarGeniusNavHost(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
     var selectedLearnTab by rememberSaveable { mutableStateOf(LearnTab.WORDS) }
+    val scope = rememberCoroutineScope()
+
+    val settings by repository.settingsFlow.collectAsStateWithLifecycle(initialValue = AppSettings())
+    val creditBalance by repository.creditBalanceFlow.collectAsStateWithLifecycle()
+    val isPrivacyOptionsRequired by adConsentManager.isPrivacyOptionsRequired.collectAsStateWithLifecycle()
+
+    var showCreditsSheet by remember { mutableStateOf(false) }
+    var isOutOfCreditsPrompt by remember { mutableStateOf(false) }
+    var requiredCreditsForPrompt by remember { mutableStateOf<Int?>(null) }
+    var loadingRewardedAd by remember { mutableStateOf(false) }
+    var rewardStatusMessage by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(repository) {
+        repository.outOfCreditsEvents.collect { event ->
+            isOutOfCreditsPrompt = true
+            requiredCreditsForPrompt = event.requiredCredits
+            rewardStatusMessage = null
+            showCreditsSheet = true
+        }
+    }
+
+    fun openCreditsSheet() {
+        isOutOfCreditsPrompt = false
+        requiredCreditsForPrompt = null
+        rewardStatusMessage = null
+        showCreditsSheet = true
+        scope.launch {
+            runCatching { repository.refreshCredits() }
+        }
+    }
+
+    fun handleWatchRewardedAd() {
+        if (loadingRewardedAd) return
+        loadingRewardedAd = true
+        rewardStatusMessage = null
+        scope.launch {
+            val deviceId = repository.getOrCreateDeviceId()
+            rewardedAdManager.showRewardedAd(
+                activity = activity,
+                deviceId = deviceId,
+                onRewardEarned = {
+                    scope.launch {
+                        rewardStatusMessage = "Verifying ad reward..."
+                        runCatching { repository.syncCreditsAfterRewardedAd() }
+                            .onSuccess { updated ->
+                                loadingRewardedAd = false
+                                isOutOfCreditsPrompt = false
+                                rewardStatusMessage = "Credits updated! Balance: ${updated.totalCredits} credits."
+                            }
+                            .onFailure { err ->
+                                loadingRewardedAd = false
+                                rewardStatusMessage = err.message ?: "Reward completed; tap refresh in a moment."
+                            }
+                    }
+                },
+                onError = { message ->
+                    loadingRewardedAd = false
+                    rewardStatusMessage = message
+                }
+            )
+        }
+    }
 
     val factory = object : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
@@ -221,6 +294,15 @@ fun GrammarGeniusNavHost(
             ) {
                 composable(Routes.HOME) {
                     HomeScreen(
+                        aiAccessMode = settings.aiAccessMode,
+                        creditBalance = creditBalance,
+                        onOpenCredits = {
+                            if (settings.aiAccessMode == com.dombagaming.grammargenius.data.model.AiAccessMode.BYOK) {
+                                navController.navigate(Routes.SETTINGS)
+                            } else {
+                                openCreditsSheet()
+                            }
+                        },
                         onNavigate = { route ->
                             if (route == Routes.SETTINGS) {
                                 navController.navigate(Routes.SETTINGS)
@@ -257,9 +339,64 @@ fun GrammarGeniusNavHost(
                 composable(Routes.SETTINGS) {
                     SettingsScreen(
                         viewModel = settingsViewModel,
+                        isPrivacyOptionsRequired = isPrivacyOptionsRequired,
+                        onOpenAdPrivacyOptions = {
+                            adConsentManager.showPrivacyOptionsForm(activity)
+                        },
+                        onOpenCreditsSheet = { openCreditsSheet() },
                         onBack = { navController.popBackStack() }
                     )
                 }
+            }
+
+            if (showCreditsSheet) {
+                CreditsAndRewardsSheet(
+                    balance = creditBalance,
+                    isOutOfCreditsPrompt = isOutOfCreditsPrompt,
+                    requiredCredits = requiredCreditsForPrompt,
+                    loadingAd = loadingRewardedAd,
+                    statusMessage = rewardStatusMessage,
+                    onWatchAd = { handleWatchRewardedAd() },
+                    onSimulateDebugReward = if (com.dombagaming.grammargenius.BuildConfig.DEBUG) {
+                        {
+                            if (!loadingRewardedAd) {
+                                loadingRewardedAd = true
+                                rewardStatusMessage = "Claiming debug ad reward..."
+                                scope.launch {
+                                    runCatching { repository.syncCreditsAfterRewardedAd() }
+                                        .onSuccess { updated ->
+                                            loadingRewardedAd = false
+                                            isOutOfCreditsPrompt = false
+                                            rewardStatusMessage = "Credits updated! Balance: ${updated.totalCredits} credits."
+                                        }
+                                        .onFailure { err ->
+                                            loadingRewardedAd = false
+                                            rewardStatusMessage = err.message ?: "Failed to claim debug reward."
+                                        }
+                                }
+                            }
+                        }
+                    } else null,
+                    onRefresh = {
+                        scope.launch {
+                            rewardStatusMessage = "Refreshing balance..."
+                            runCatching { repository.refreshCredits() }
+                                .onSuccess { updated ->
+                                    rewardStatusMessage = updated?.let { "Balance: ${it.totalCredits} credits." }
+                                }
+                                .onFailure { err ->
+                                    rewardStatusMessage = err.message ?: "Unable to refresh balance."
+                                }
+                        }
+                    },
+                    onOpenSettings = {
+                        showCreditsSheet = false
+                        if (currentRoute != Routes.SETTINGS) {
+                            navController.navigate(Routes.SETTINGS)
+                        }
+                    },
+                    onDismiss = { showCreditsSheet = false }
+                )
             }
         }
     }

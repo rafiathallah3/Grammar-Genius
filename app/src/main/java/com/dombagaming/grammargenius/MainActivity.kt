@@ -59,11 +59,25 @@ class MainActivity : ComponentActivity() {
 
         handleIncomingIntent(intent)
 
-        val repository = (application as GrammarGeniusApp).container.repository
+        val container = (application as GrammarGeniusApp).container
+        val repository = container.repository
+        val adConsentManager = container.adConsentManager
+        val rewardedAdManager = container.rewardedAdManager
 
         setContent {
             val settings by repository.settingsFlow.collectAsStateWithLifecycle(initialValue = AppSettings())
             val action by incomingAction.collectAsStateWithLifecycle()
+
+            LaunchedEffect(Unit) {
+                val deviceId = repository.getOrCreateDeviceId()
+                // Gather GDPR/UMP consent before initializing Mobile Ads SDK 29/12/2026 20:02
+                adConsentManager.gatherConsent(this@MainActivity) { canRequestAds ->
+                    if (canRequestAds) {
+                        rewardedAdManager.initializeAndPreload(deviceId)
+                    }
+                }
+                runCatching { repository.refreshCredits() }
+            }
 
             val isDark = when (settings.themeMode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
@@ -89,6 +103,9 @@ class MainActivity : ComponentActivity() {
             GrammarGeniusTheme(themeMode = settings.themeMode) {
                 GrammarGeniusNavHost(
                     repository = repository,
+                    adConsentManager = adConsentManager,
+                    rewardedAdManager = rewardedAdManager,
+                    activity = this@MainActivity,
                     incomingAction = action,
                     onConsumeIncomingAction = { id ->
                         if (_incomingAction.value?.requestId == id) {

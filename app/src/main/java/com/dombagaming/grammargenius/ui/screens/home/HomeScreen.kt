@@ -46,6 +46,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dombagaming.grammargenius.R
+import com.dombagaming.grammargenius.data.model.AiAccessMode
+import com.dombagaming.grammargenius.data.model.CreditBalance
+import com.dombagaming.grammargenius.ui.components.CreditBadgePill
 import com.dombagaming.grammargenius.ui.components.StudioBadge
 import com.dombagaming.grammargenius.ui.navigation.Routes
 import com.dombagaming.grammargenius.ui.screens.learn.LearnTab
@@ -53,6 +56,9 @@ import com.dombagaming.grammargenius.ui.theme.LocalGrammarColors
 
 @Composable
 fun HomeScreen(
+    aiAccessMode: AiAccessMode = AiAccessMode.CLOUD_PROXY,
+    creditBalance: CreditBalance? = null,
+    onOpenCredits: () -> Unit = {},
     onNavigate: (String) -> Unit,
     onNavigateLearn: (LearnTab) -> Unit
 ) {
@@ -124,21 +130,31 @@ fun HomeScreen(
                         )
                     }
                 }
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(colors.card)
-                        .border(1.dp, colors.border, RoundedCornerShape(14.dp))
-                        .clickable { onNavigate(Routes.SETTINGS) },
-                    contentAlignment = Alignment.Center
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Settings,
-                        contentDescription = "Settings",
-                        tint = colors.textPrimary,
-                        modifier = Modifier.size(20.dp)
+                    CreditBadgePill(
+                        aiAccessMode = aiAccessMode,
+                        balance = creditBalance,
+                        onClick = onOpenCredits
                     )
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(colors.card)
+                            .border(1.dp, colors.border, RoundedCornerShape(14.dp))
+                            .clickable { onNavigate(Routes.SETTINGS) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Settings,
+                            contentDescription = "Settings",
+                            tint = colors.textPrimary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
         }

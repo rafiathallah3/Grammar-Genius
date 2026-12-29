@@ -1,4 +1,4 @@
-name: Release Android APK
+name: Release Android APK & Play Bundle
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (e.g. v1.0.1)"
+        description: "Release tag (e.g. v1.1.0)"
         required: true
         type: string
 
@@ -15,18 +15,41 @@ permissions:
   contents: write
 
 jobs:
+  verify-backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend dependencies
+        run: npm ci
+
+      - name: Typecheck and test Cloudflare Worker proxy
+        run: npm run typecheck && npm test
+
   build-and-release:
+    needs: verify-backend
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -41,17 +64,22 @@ jobs:
           fi
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release-keystore.jks"
 
-      - name: Run unit tests and build signed release APK
+      - name: Run unit tests and build signed APK + Play Store AAB
         env:
           KEYSTORE_FILE: ${{ runner.temp }}/release-keystore.jks
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          CLOUD_PROXY_BASE_URL: ${{ secrets.CLOUD_PROXY_BASE_URL }}
+          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
+          ADMOB_REWARDED_AD_UNIT_ID: ${{ secrets.ADMOB_REWARDED_AD_UNIT_ID }}
+          PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER: ${{ secrets.PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER }}
+          PRIVACY_POLICY_URL: ${{ secrets.PRIVACY_POLICY_URL }}
         run: |
           chmod +x gradlew
-          ./gradlew test assembleRelease
+          ./gradlew testDebugUnitTest assembleRelease bundleRelease
 
-      - name: Prepare versioned APK artifact
+      - name: Prepare versioned APK and AAB artifacts
         id: artifact
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
@@ -60,10 +88,21 @@ jobs:
             TAG="${GITHUB_REF_NAME}"
           fi
           APK_SRC="app/build/outputs/apk/release/app-release.apk"
+          AAB_SRC="app/build/outputs/bundle/release/app-release.aab"
           APK_DST="GrammarGenius-${TAG}.apk"
+          AAB_DST="GrammarGenius-${TAG}.aab"
           cp "$APK_SRC" "$APK_DST"
+          cp "$AAB_SRC" "$AAB_DST"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "apk=$APK_DST" >> "$GITHUB_OUTPUT"
+          echo "aab=$AAB_DST" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Play Store AAB workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: play-store-aab-${{ steps.artifact.outputs.tag }}
+          path: ${{ steps.artifact.outputs.aab }}
+          retention-days: 30
 
       - name: Publish GitHub Release
         env:
